@@ -33,6 +33,7 @@ export const App: React.FC = () => {
       return true;
     }
   });
+  const [tutorialStepId, setTutorialStepId] = useState<string>('prologue');
   const [remoteWaypointsOpen, setRemoteWaypointsOpen] = useState(false);
 
   const hydrateFromDB = useUniverseStore((s) => s.hydrateFromDB);
@@ -203,7 +204,17 @@ export const App: React.FC = () => {
       )}
 
       {/* A-Class Spatial Typography & Empty Satellite */}
-      {!hideCanvasChrome && <SpatialLabels labels={labels} />}
+      {!hideCanvasChrome && (
+        <SpatialLabels
+          labels={labels}
+          hideEmptySatellite={
+            tutorialOpen &&
+            (tutorialStepId === 'prologue' ||
+              tutorialStepId === 'ai-recall' ||
+              tutorialStepId === 'condense-task')
+          }
+        />
+      )}
 
       {/* Minimal Top Global Chrome */}
       {activeSurface !== 'atelier' && activeSurface !== 'observatory' && (
@@ -241,6 +252,7 @@ export const App: React.FC = () => {
         open={tutorialOpen}
         sidebarOpen={activeSurface === 'context_index'}
         labels={labels}
+        onStepChange={setTutorialStepId}
         onShowDistantUniverse={() => engineRef.current?.showDistantUniverseView()}
         onFocusPlanetIdle={() => engineRef.current?.focusHostPlanetIdle()}
         onReturnIdle={() => engineRef.current?.setIdlePlanetView()}

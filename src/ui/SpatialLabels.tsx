@@ -6,6 +6,7 @@ import { useAnimatedPresence } from './useAnimatedPresence';
 
 interface SpatialLabelsProps {
   labels: SpatialLabelData[];
+  hideEmptySatellite?: boolean;
 }
 
 /**
@@ -15,7 +16,7 @@ interface SpatialLabelsProps {
  * - Uncondensed dashed-orb "Empty Satellite" floating on the focused planet's outer orbit
  *   so creating a task becomes condensing a new celestial body in space
  */
-export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
+export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels, hideEmptySatellite = false }) => {
   const {
     selection,
     planets,
@@ -262,8 +263,8 @@ export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
         );
       })}
 
-      {/* 6. Empty Satellite (空白卫星 — locks in place while typing; click outside to dismiss) */}
-      {focusedPlanet && activeEmptySatPos && (
+      {/* 6. Empty Satellite (空白卫星 — hidden during tutorial Task 01/02 to prevent misclicks) */}
+      {!hideEmptySatellite && focusedPlanet && activeEmptySatPos && (
         <div
           ref={emptySatRef}
           key={`empty-sat-${focusedPlanet.id}`}

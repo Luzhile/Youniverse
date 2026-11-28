@@ -109,6 +109,7 @@ interface OnboardingCalloutProps {
   open: boolean;
   sidebarOpen?: boolean;
   labels: SpatialLabelData[];
+  onStepChange?: (stepId: MissionStepId) => void;
   onShowDistantUniverse?: () => void;
   onFocusPlanetIdle?: () => void;
   onReturnIdle?: () => void;
@@ -126,6 +127,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
   open,
   sidebarOpen = false,
   labels,
+  onStepChange,
   onShowDistantUniverse,
   onFocusPlanetIdle,
   onGraduated,
@@ -177,13 +179,25 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
   const sawAiLoadingRef = useRef<boolean>(false);
   const lockedPotentialIdRef = useRef<string | null>(null);
   const completingRef = useRef(false);
+  const condensedWaitTimerRef = useRef<number | null>(null);
+  const earlyCompletedHandledRef = useRef(false);
   const timersRef = useRef<number[]>([]);
 
   const step = MISSION_STEPS[stepIndex] ?? MISSION_STEPS[0];
 
+  useEffect(() => {
+    if (open) {
+      onStepChange?.(step.id);
+    }
+  }, [open, step.id, onStepChange]);
+
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
+    if (condensedWaitTimerRef.current !== null) {
+      window.clearTimeout(condensedWaitTimerRef.current);
+      condensedWaitTimerRef.current = null;
+    }
   }, []);
 
   const markDoneAndClose = useCallback(
@@ -398,6 +412,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
         setStepIndex(3);
         return;
       }
+      earlyCompletedHandledRef.current = false;
       lockedPotentialIdRef.current = null;
       baselineSatCountRef.current = pid
         ? st.tasks.filter((t) => t.placement === 'satellite' && t.planetId === pid).length
@@ -418,6 +433,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
         baseDelay = 1350;
       } else {
         onFocusPlanetIdleRef.current?.();
+        baseDelay = 620;
       }
     } else if (cur.id === 'open-compass') {
       if (pid && st.selection?.type !== 'planet') {
@@ -582,19 +598,44 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
   }, [suggestions, hostPlanet]);
 
   useEffect(() => {
-    if (!open || step.id !== 'condense-task' || completingRef.current) return;
-    if (hostSatCount > baselineSatCountRef.current) {
-      completingRef.current = true;
-      setStepCompletedMsg('已收入轨道，成为正式待办');
-      fuiAudio.playLock();
+    if (!open || step.id !== 'condense-task') return;
+
+    // Case A: User completed (or archived) the newly condensed satellite during the 4s admiration window
+    if (
+      completingRef.current &&
+      !earlyCompletedHandledRef.current &&
+      (hostSatCount <= baselineSatCountRef.current || selection?.type === 'planet')
+    ) {
+      earlyCompletedHandledRef.current = true;
+      if (condensedWaitTimerRef.current !== null) {
+        window.clearTimeout(condensedWaitTimerRef.current);
+        condensedWaitTimerRef.current = null;
+      }
+      setStepCompletedMsg('已完成该待办，正转向行星…');
+      onFocusPlanetIdleRef.current?.();
       const t = window.setTimeout(() => {
         transitionTo(3);
-      }, 2000);
+      }, 1350);
       timersRef.current.push(t);
+      return;
+    }
+
+    if (completingRef.current) return;
+
+    // Case B: Condensation just committed -> stay 4s so user can admire/complete the new satellite
+    if (hostSatCount > baselineSatCountRef.current) {
+      completingRef.current = true;
+      earlyCompletedHandledRef.current = false;
+      setStepCompletedMsg('已收入轨道，成为正式待办');
+      fuiAudio.playLock();
+      condensedWaitTimerRef.current = window.setTimeout(() => {
+        condensedWaitTimerRef.current = null;
+        transitionTo(3);
+      }, 4000);
     } else if (isCondensingOnHost) {
       setStepCompletedMsg('正在凝聚为正式待办…');
     }
-  }, [open, step.id, isCondensingOnHost, hostSatCount, transitionTo]);
+  }, [open, step.id, isCondensingOnHost, hostSatCount, selection?.type, transitionTo]);
 
   // Task 03 completion: user creates a brand-new satellite via dashed "+ 新建卫星"
   useEffect(() => {
