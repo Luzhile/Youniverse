@@ -254,8 +254,8 @@ export const GravityCompass: React.FC<GravityCompassProps> = ({ open, onClose })
       }),
       {
         id: 'station',
-        name: '观测馆',
-        sub: '空间站',
+        name: '空间站',
+        sub: '观测 · 航线',
         pos: STATION_POS,
         color: '#DCE4F2',
         target: { type: 'station' as const, id: 'space-station' },
@@ -458,7 +458,9 @@ export const GravityCompass: React.FC<GravityCompassProps> = ({ open, onClose })
                   onMouseEnter={() => setHoveredId(t.id)}
                   onClick={() => {
                     selectEntity(t.target, true);
-                    onClose();
+                    if (t.target?.type !== 'station' && t.target?.type !== 'blackhole') {
+                      onClose();
+                    }
                   }}
                   className={isHov ? 'liquid-glass liquid-glass-air' : undefined}
                   style={{
