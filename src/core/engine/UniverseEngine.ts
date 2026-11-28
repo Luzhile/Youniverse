@@ -204,11 +204,11 @@ export class UniverseEngine {
       this.cameraCtrl.orientToward(
         this.navCtrl.position,
         centroid,
-        CameraController.PLANET_REMOTE_DISTANCE,
+        66,
         true
       );
     } else {
-      this.cameraCtrl.setPreferredDistance(CameraController.PLANET_REMOTE_DISTANCE, true);
+      this.cameraCtrl.setPreferredDistance(66, true);
     }
   }
 

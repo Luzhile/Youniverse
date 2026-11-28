@@ -718,7 +718,7 @@ export class PotentialSatelliteVisual {
     this.auraRingB.rotation.set(-0.62, 0.4, -0.45);
     this.group.add(this.auraRingA, this.auraRingB);
 
-    const proxyGeo = new THREE.SphereGeometry(1.75, 10, 10);
+    const proxyGeo = new THREE.SphereGeometry(3.6, 12, 12);
     const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
     this.proxyMesh = new THREE.Mesh(proxyGeo, proxyMat);
     this.proxyMesh.userData = { entityType: 'potential', entityId: suggestion.id };

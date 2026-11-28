@@ -28,6 +28,7 @@ export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
   } = useUniverseStore();
 
   const [emptySatOpen, setEmptySatOpen] = useState(false);
+  const [satHelpOpen, setSatHelpOpen] = useState(false);
   const [lockedEmptySatPos, setLockedEmptySatPos] = useState<{ x: number; y: number } | null>(null);
   const [emptySatTitle, setEmptySatTitle] = useState('');
   const [emptySatKind, setEmptySatKind] = useState<'normal' | 'periodic' | 'composite'>('normal');
@@ -36,7 +37,10 @@ export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
 
   // Close Empty Satellite input cleanly when clicking anywhere outside it
   useEffect(() => {
-    if (!emptySatOpen) return;
+    if (!emptySatOpen) {
+      setSatHelpOpen(false);
+      return;
+    }
     const onPointerDown = (e: PointerEvent) => {
       if (emptySatRef.current && !emptySatRef.current.contains(e.target as Node)) {
         setEmptySatOpen(false);
@@ -175,6 +179,8 @@ export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
                 display: 'flex',
                 alignItems: 'baseline',
                 gap: 7,
+                padding: isSatOrPot ? '7px 12px' : '4px 6px',
+                margin: isSatOrPot ? '-7px -12px' : '-4px -6px',
               }}
             >
               {!isSatOrPot && (
@@ -237,8 +243,8 @@ export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
                   style={{
                     background: 'none',
                     border: 'none',
-                    borderBottom: '0.5px solid rgba(200, 176, 229, 0.35)',
-                    color: aiLoading ? '#C8B0E5' : 'rgba(225, 232, 239, 0.78)',
+                    borderBottom: '0.5px solid rgba(240, 244, 250, 0.35)',
+                    color: aiLoading ? '#C8B0E5' : '#F0F4FA',
                     padding: '1px 0',
                     fontSize: 13,
                     cursor: 'pointer',
@@ -352,7 +358,16 @@ export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
                   凝聚
                 </button>
               </div>
-              <div style={{ display: 'flex', gap: 6, borderTop: '0.5px solid rgba(255,255,255,0.08)', paddingTop: 6 }}>
+              <div
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  borderTop: '0.5px solid rgba(255,255,255,0.08)',
+                  paddingTop: 6,
+                }}
+              >
                 {(
                   [
                     ['normal', '普通'],
@@ -378,6 +393,71 @@ export const SpatialLabels: React.FC<SpatialLabelsProps> = ({ labels }) => {
                     {label}
                   </button>
                 ))}
+
+                <button
+                  type="button"
+                  onClick={() => setSatHelpOpen((v) => !v)}
+                  title="了解三种卫星的区别"
+                  style={{
+                    marginLeft: 'auto',
+                    width: 20,
+                    height: 20,
+                    borderRadius: '50%',
+                    background: satHelpOpen ? 'rgba(155, 185, 235, 0.22)' : 'rgba(255, 255, 255, 0.06)',
+                    border: '0.5px solid rgba(206, 228, 255, 0.28)',
+                    color: satHelpOpen ? '#FFFFFF' : '#9BB9EB',
+                    fontSize: 11.5,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  ?
+                </button>
+
+                {satHelpOpen && (
+                  <div
+                    className="liquid-glass liquid-glass-dense liquid-enter"
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      bottom: 'calc(100% + 14px)',
+                      width: 268,
+                      borderRadius: 20,
+                      padding: '14px 16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 9,
+                      zIndex: 30,
+                    }}
+                  >
+                    {[
+                      { color: '#9BB9EB', name: '普通', desc: '单次待办，完成后消散归档' },
+                      { color: '#7DD3A8', name: '周期', desc: '固定或完成后循环，到期自动亮起' },
+                      { color: '#DEC49C', name: '星茧', desc: '分步复合任务，逐层剥离至核心' },
+                    ].map((t) => (
+                      <div key={t.name} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: '#F2F6FC', fontWeight: 500 }}>
+                          <span
+                            style={{
+                              width: 5.5,
+                              height: 5.5,
+                              borderRadius: '50%',
+                              background: t.color,
+                              boxShadow: `0 0 8px ${t.color}`,
+                            }}
+                          />
+                          {t.name}
+                        </div>
+                        <div style={{ paddingLeft: 12, fontSize: 12, color: 'rgba(220, 232, 245, 0.72)', lineHeight: 1.45 }}>
+                          {t.desc}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </form>
           )}

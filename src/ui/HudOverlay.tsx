@@ -105,7 +105,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({ onSkipNav, onReplayTutor
       >
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
           <img
-            src={`${import.meta.env.BASE_URL}youniverse-c2b.svg`}
+            src="/youniverse-c2b.svg"
             alt="Youniverse"
             style={{
               width: 34,

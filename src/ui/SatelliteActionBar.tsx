@@ -36,31 +36,55 @@ export const SatelliteActionBar: React.FC<SatelliteActionBarProps> = ({
     triggerAiAssociation,
   } = useUniverseStore();
 
-  const selectedCompositeId =
-    activeSurface === 'none' && selection?.type === 'satellite'
-      ? tasks.find((t) => t.id === selection.id && t.placement === 'satellite' && t.kind === 'composite')?.id ?? null
+  const activeTargetKey =
+    activeSurface === 'none' &&
+    (selection?.type === 'satellite' || selection?.type === 'potential')
+      ? `${selection.type}:${selection.id}`
       : null;
 
-  const [settledCompositeId, setSettledCompositeId] = useState<string | null>(null);
+  const reducedMotion = useUniverseStore((s) => s.reducedMotion);
+  const [settledTargetKey, setSettledTargetKey] = useState<string | null>(null);
+  const selectedAtRef = React.useRef<number>(0);
 
-  // Wait until the ship has finished flying AND settled calmly beside the composite satellite before revealing its panel
+  // Wait until the ship has finished flying AND settled beside ANY satellite (normal / periodic / composite / potential)
   useEffect(() => {
-    if (!selectedCompositeId) {
-      setSettledCompositeId(null);
+    if (!activeTargetKey) {
+      setSettledTargetKey(null);
       return;
     }
-    if (settledCompositeId === selectedCompositeId) return;
+    setSettledTargetKey(null);
+    selectedAtRef.current = performance.now();
+  }, [activeTargetKey]);
 
-    if (telemetry.navPhase === 'traversing') {
-      const timer = window.setTimeout(() => {
-        setSettledCompositeId(selectedCompositeId);
-      }, 380);
-      return () => window.clearTimeout(timer);
+  useEffect(() => {
+    if (!activeTargetKey || settledTargetKey === activeTargetKey) return;
+    if (reducedMotion) {
+      setSettledTargetKey(activeTargetKey);
+      return;
     }
-  }, [selectedCompositeId, settledCompositeId, telemetry.navPhase]);
+
+    const isArrivedPhase =
+      telemetry.navPhase === 'landing' ||
+      telemetry.navPhase === 'orbiting' ||
+      telemetry.navPhase === 'traversing' ||
+      telemetry.navPhase === 'arrived';
+
+    if (!isArrivedPhase) return;
+
+    // Ensure at least 320ms has elapsed since selection so we don't match the previous target's phase before telemetry ticks
+    const elapsed = performance.now() - selectedAtRef.current;
+    const waitMs = elapsed < 320 ? 320 - elapsed + 220 : 220;
+
+    const timer = window.setTimeout(() => {
+      setSettledTargetKey(activeTargetKey);
+    }, waitMs);
+    return () => window.clearTimeout(timer);
+  }, [activeTargetKey, settledTargetKey, telemetry.navPhase, reducedMotion]);
 
   // Mutual exclusion: never compete with Editor, Atelier, Routes, Observatory, or Compass
-  if (activeSurface !== 'none' || !selection) return null;
+  if (activeSurface !== 'none' || !selection || !activeTargetKey || settledTargetKey !== activeTargetKey) {
+    return null;
+  }
 
   // =========================================================================
   // AI WHISPERING DUST (Frameless Floating Fragment attached to Potential Satellite)
@@ -341,8 +365,6 @@ export const SatelliteActionBar: React.FC<SatelliteActionBarProps> = ({
   // =========================================================================
   // 3. COMPOSITE SATELLITE · RIGHT-SIDE ASYMMETRIC VERTICAL DEPTH SPINE
   // =========================================================================
-  if (settledCompositeId !== task.id) return null;
-
   return (
     <div
       key={`composite-${task.id}`}

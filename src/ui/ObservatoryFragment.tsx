@@ -20,12 +20,23 @@ export const ObservatoryFragment: React.FC<ObservatoryFragmentProps> = ({ onTrig
   if (!mounted) return null;
 
   return (
-    <div className={exiting ? 'station-aperture-exit' : undefined} style={{ position: 'fixed', inset: 0, zIndex: 38 }}>
-      <StationLab
-        embedded
-        onClose={closeSurface}
-        onTriggerMainScanWave={onTriggerScanWave}
-      />
-    </div>
+    <>
+      <div
+        className={exiting ? 'station-aperture-exit' : 'station-vertical-open'}
+        style={{ position: 'fixed', inset: 0, zIndex: 38 }}
+      >
+        <StationLab
+          embedded
+          onClose={closeSurface}
+          onTriggerMainScanWave={onTriggerScanWave}
+        />
+      </div>
+      {!exiting && (
+        <>
+          <div className="station-split-seam station-split-seam-top" />
+          <div className="station-split-seam station-split-seam-bot" />
+        </>
+      )}
+    </>
   );
 };

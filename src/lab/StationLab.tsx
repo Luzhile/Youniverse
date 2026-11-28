@@ -24,6 +24,7 @@ import { universeRepo } from '../data/repository';
 import { EntityRef } from '../data/types';
 import { runStationRuleScan } from '../features/stationScan';
 import { useUniverseStore } from '../store/useUniverseStore';
+import { StationOnboardingCallout } from '../ui/StationOnboardingCallout';
 import {
   buildObservatoryProjection,
   computeRouteStopBasePos,
@@ -1561,6 +1562,7 @@ export const StationLab: React.FC<StationLabProps> = ({
           >
             <button
               type="button"
+              data-station-tour="observatory-btn"
               onClick={() => setMode('observatory')}
               style={{
                 background: mode === 'observatory' ? 'rgba(155, 185, 235, 0.22)' : 'transparent',
@@ -1580,6 +1582,7 @@ export const StationLab: React.FC<StationLabProps> = ({
             </button>
             <button
               type="button"
+              data-station-tour="route-btn"
               onClick={() => setMode('route')}
               style={{
                 background: mode === 'route' ? 'rgba(184, 216, 195, 0.2)' : 'transparent',
@@ -2300,6 +2303,8 @@ export const StationLab: React.FC<StationLabProps> = ({
           {toast}
         </div>
       )}
+
+      <StationOnboardingCallout mode={mode} />
     </div>
   );
 };

@@ -31,19 +31,19 @@ const PROLOGUE_ITEMS = [
     color: '#7DD3A8',
     name: '行星',
     subtitle: '任何情境',
-    desc: '宿舍、数学课、亲密关系，都是你生活的一个核心',
+    desc: '宿舍、数学课、亲密关系……\n每一个需要你肉体或灵魂在场的地方。',
   },
   {
     color: '#9BB9EB',
     name: '卫星',
     subtitle: '待办事项',
-    desc: '引力范围内，你要记得做、和宇宙替你想起的所有事',
+    desc: 'Youniverse中，你的记忆无需逞强，\n引力会替你想起。',
   },
   {
     color: '#DEC49C',
     name: '空间站',
     subtitle: '日程规划',
-    desc: '按序规划好所有目的，让一天严格按航线航行',
+    desc: '在此规划好一天的航线，\n这是独属于你的宇宙的秩序。',
   },
 ] as const;
 
@@ -87,7 +87,7 @@ const MISSION_STEPS: MissionStep[] = [
   {
     id: 'open-compass',
     code: 'TASK 04 / 04',
-    tag: 'COMPASS & ROUTE',
+    tag: 'COMPASS',
     accentColor: '#7DD3A8',
     preferredSide: 'bottom-left',
     boxHalfW: 28,
@@ -112,6 +112,7 @@ interface OnboardingCalloutProps {
   onShowDistantUniverse?: () => void;
   onFocusPlanetIdle?: () => void;
   onReturnIdle?: () => void;
+  onGraduated?: () => void;
   onClose: () => void;
 }
 
@@ -127,6 +128,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
   labels,
   onShowDistantUniverse,
   onFocusPlanetIdle,
+  onGraduated,
   onClose,
 }) => {
   const activeSurface = useUniverseStore((s) => s.activeSurface);
@@ -143,11 +145,14 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
   const [stage, setStage] = useState<AnimStage>('recognizing');
   const [stepCompletedMsg, setStepCompletedMsg] = useState<string | null>(null);
   const [heroHeadlineVisible, setHeroHeadlineVisible] = useState(false);
+  const [tapPromptVisible, setTapPromptVisible] = useState(false);
   const [heroGlitchText, setHeroGlitchText] = useState('');
   const [prologueItemIdx, setPrologueItemIdx] = useState<number>(-1);
   const [prologueGlitchName, setPrologueGlitchName] = useState('');
-  const [prologueGlitchDesc, setPrologueGlitchDesc] = useState('');
-  const [prologueDescVisible, setPrologueDescVisible] = useState(false);
+  const [prologueLine1, setPrologueLine1] = useState('');
+  const [prologueLine2, setPrologueLine2] = useState('');
+  const [prologueLine1Visible, setPrologueLine1Visible] = useState(false);
+  const [prologueLine2Visible, setPrologueLine2Visible] = useState(false);
   const [muted, setMuted] = useState(() => fuiAudio.isMuted());
   const [anchor, setAnchor] = useState<TargetAnchor>(() => ({
     x: typeof window !== 'undefined' ? window.innerWidth * 0.45 : 600,
@@ -182,14 +187,16 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
   }, []);
 
   const markDoneAndClose = useCallback(
-    (toastText?: string, restoreIdle = true) => {
+    (toastText?: string, restoreIdle = true, graduate = false) => {
       clearTimers();
       try {
         localStorage.setItem(ONBOARDING_STORAGE_KEY, '1');
       } catch {
         // ignore storage errors
       }
-      if (restoreIdle) {
+      if (graduate) {
+        onGraduated?.();
+      } else if (restoreIdle) {
         const st = useUniverseStore.getState();
         if (st.selection?.type === 'satellite' && hostPlanetIdRef.current) {
           st.selectEntity({ type: 'planet', id: hostPlanetIdRef.current }, true);
@@ -202,7 +209,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
       }
       onClose();
     },
-    [clearTimers, onClose, showToast]
+    [clearTimers, onClose, onGraduated, showToast]
   );
 
   // Unlock Web Audio on first user interaction
@@ -232,7 +239,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
   }, [open, clearTimers]);
 
   const transitionTo = useCallback(
-    (nextIdx: number | 'close', restoreIdle = true) => {
+    (nextIdx: number | 'close', restoreIdle = true, graduate = false) => {
       if (stage === 'closing') return;
       clearTimers();
       completingRef.current = false;
@@ -243,7 +250,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
 
       const t = window.setTimeout(() => {
         if (nextIdx === 'close') {
-          markDoneAndClose(undefined, restoreIdle);
+          markDoneAndClose(undefined, restoreIdle, graduate);
         } else {
           setStepIndex(nextIdx);
         }
@@ -307,12 +314,18 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
       if (pid && (st.selection?.type !== 'planet' || st.selection.id !== pid)) {
         st.selectEntity({ type: 'planet', id: pid }, true);
       }
+      // Ensure starting tutorial always sits at planet idle distance
+      onFocusPlanetIdleRef.current?.();
 
       setHeroHeadlineVisible(false);
+      setTapPromptVisible(false);
       setHeroGlitchText('');
       setPrologueItemIdx(-1);
       setPrologueGlitchName('');
-      setPrologueGlitchDesc('');
+      setPrologueLine1('');
+      setPrologueLine2('');
+      setPrologueLine1Visible(false);
+      setPrologueLine2Visible(false);
       setStage('recognizing');
       let scrambleInterval: number | null = null;
 
@@ -349,8 +362,10 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
         }, 36);
       }, 880);
 
-      // Headline stays alone until user taps/clicks screen to reveal the 3 concepts one by one
-      timersRef.current = [t0, t1, t2];
+      // Show breathing "轻触屏幕继续" ONLY after headline glitch-decode finishes
+      const tTap = window.setTimeout(() => setTapPromptVisible(true), 1720);
+
+      timersRef.current = [t0, t1, t2, tTap];
       return () => {
         clearTimers();
         if (scrambleInterval !== null) window.clearInterval(scrambleInterval);
@@ -393,14 +408,14 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
         baseDelay = 380;
       }
     } else if (cur.id === 'create-satellite') {
-      // Always return ship from any focused satellite back to host planet so dashed "+ 新建卫星" is visible!
+      // Gently turn camera back to face the host planet before showing the new-satellite callout
       baselineSatCountRef.current = pid
         ? st.tasks.filter((t) => t.placement === 'satellite' && t.planetId === pid).length
         : 0;
       if (pid && (st.selection?.type !== 'planet' || st.selection.id !== pid)) {
         st.selectEntity({ type: 'planet', id: pid }, true);
-        window.setTimeout(() => onFocusPlanetIdleRef.current?.(), 60);
-        baseDelay = 980;
+        window.setTimeout(() => onFocusPlanetIdleRef.current?.(), 80);
+        baseDelay = 1350;
       } else {
         onFocusPlanetIdleRef.current?.();
       }
@@ -408,7 +423,8 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
       if (pid && st.selection?.type !== 'planet') {
         st.selectEntity({ type: 'planet', id: pid }, true);
       }
-      onShowDistantRef.current?.();
+      // Keep camera at calm idle distance while opening Gravity Compass (remote pull-back happens AFTER graduation)
+      onFocusPlanetIdleRef.current?.();
       baseDelay = 320;
     }
 
@@ -417,38 +433,42 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
     const t1 = window.setTimeout(() => {
       setStage('locked');
       fuiAudio.playLock();
-    }, baseDelay + 150);
+    }, baseDelay + 180);
     const t2 = window.setTimeout(() => {
       setStage('line');
       fuiAudio.playSweep();
-    }, baseDelay + 310);
+    }, baseDelay + 380);
     const t3 = window.setTimeout(() => {
       setStage('panel');
       fuiAudio.playActivate();
-    }, baseDelay + 540);
+    }, baseDelay + 660);
     const t4 = window.setTimeout(() => {
       setStage('decoded');
       fuiAudio.playDecode();
-    }, baseDelay + 710);
+    }, baseDelay + 920);
 
     timersRef.current = [t0, t1, t2, t3, t4];
     return clearTimers;
   }, [open, stepIndex, clearTimers, setAiEnabled]);
 
-  // Staggered glitch-decode animation: Left term (行星/卫星/空间站) locks first, then right description reveals ~520ms later
+  // Staggered glitch-decode animation:
+  // 1) Left term (行星/卫星/空间站) locks centered first
+  // 2) +1.6s later, left term glides left and right description reveals line-by-line slowly
   useEffect(() => {
     if (!open || step.id !== 'prologue' || prologueItemIdx < 0) return;
     const item = PROLOGUE_ITEMS[prologueItemIdx];
     if (!item) return;
 
-    setPrologueDescVisible(false);
-    setPrologueGlitchDesc('');
+    const [line1Raw = '', line2Raw = ''] = item.desc.split('\n');
+    setPrologueLine1Visible(false);
+    setPrologueLine2Visible(false);
+    setPrologueLine1('');
+    setPrologueLine2('');
     fuiAudio.playDecode();
 
     const nameChars = Array.from(item.name);
-    const descChars = Array.from(item.desc);
     let nameFrame = 0;
-    const nameTotalFrames = 10;
+    const nameTotalFrames = 12;
 
     const nameInterval = window.setInterval(() => {
       nameFrame += 1;
@@ -465,40 +485,69 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
         setPrologueGlitchName(item.name);
         window.clearInterval(nameInterval);
       }
-    }, 34);
+    }, 40);
 
-    let descInterval: number | null = null;
-    const descDelayTimer = window.setTimeout(() => {
-      setPrologueDescVisible(true);
-      fuiAudio.playDecode();
-      let descFrame = 0;
-      const descTotalFrames = 14;
-      descInterval = window.setInterval(() => {
-        descFrame += 1;
-        const lockedDesc = Math.floor((descFrame / descTotalFrames) * descChars.length);
-        setPrologueGlitchDesc(
-          descChars
+    let line1Interval: number | null = null;
+    let line2Interval: number | null = null;
+    let line2Timer: number | null = null;
+
+    const runLineDecode = (
+      raw: string,
+      setter: React.Dispatch<React.SetStateAction<string>>,
+      onDone: () => void
+    ) => {
+      const chars = Array.from(raw);
+      let frame = 0;
+      const totalFrames = 22;
+      return window.setInterval(() => {
+        frame += 1;
+        const locked = Math.floor((frame / totalFrames) * chars.length);
+        setter(
+          chars
             .map((ch, idx) => {
-              if (idx < lockedDesc) return ch;
-              if (idx > lockedDesc + 3) return ' ';
-              return GLITCH_GLYPHS[(descFrame * 5 + idx * 3) % GLITCH_GLYPHS.length];
+              if (idx < locked) return ch;
+              if (idx > locked + 3) return ' ';
+              return GLITCH_GLYPHS[(frame * 5 + idx * 3) % GLITCH_GLYPHS.length];
             })
             .join('')
         );
-        if (descFrame >= descTotalFrames) {
-          setPrologueGlitchDesc(item.desc);
-          if (descInterval !== null) {
-            window.clearInterval(descInterval);
-            descInterval = null;
-          }
+        if (frame >= totalFrames) {
+          setter(raw);
+          onDone();
         }
-      }, 32);
-    }, 520);
+      }, 48);
+    };
+
+    const descDelayTimer = window.setTimeout(() => {
+      setPrologueLine1Visible(true);
+      fuiAudio.playDecode();
+      line1Interval = runLineDecode(line1Raw, setPrologueLine1, () => {
+        if (line1Interval !== null) {
+          window.clearInterval(line1Interval);
+          line1Interval = null;
+        }
+      });
+
+      if (line2Raw) {
+        line2Timer = window.setTimeout(() => {
+          setPrologueLine2Visible(true);
+          fuiAudio.playDecode();
+          line2Interval = runLineDecode(line2Raw, setPrologueLine2, () => {
+            if (line2Interval !== null) {
+              window.clearInterval(line2Interval);
+              line2Interval = null;
+            }
+          });
+        }, 950);
+      }
+    }, 1620);
 
     return () => {
       window.clearInterval(nameInterval);
       window.clearTimeout(descDelayTimer);
-      if (descInterval !== null) window.clearInterval(descInterval);
+      if (line2Timer !== null) window.clearTimeout(line2Timer);
+      if (line1Interval !== null) window.clearInterval(line1Interval);
+      if (line2Interval !== null) window.clearInterval(line2Interval);
     };
   }, [open, step.id, prologueItemIdx]);
 
@@ -520,7 +569,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
       fuiAudio.playLock();
       const t = window.setTimeout(() => {
         transitionTo(2);
-      }, 950);
+      }, 2000);
       timersRef.current.push(t);
     }
   }, [open, step.id, aiLoading, hostPotentials.length, transitionTo]);
@@ -540,7 +589,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
       fuiAudio.playLock();
       const t = window.setTimeout(() => {
         transitionTo(3);
-      }, 950);
+      }, 2000);
       timersRef.current.push(t);
     } else if (isCondensingOnHost) {
       setStepCompletedMsg('正在凝聚为正式待办…');
@@ -556,18 +605,18 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
       fuiAudio.playLock();
       const t = window.setTimeout(() => {
         transitionTo(4);
-      }, 950);
+      }, 1500);
       timersRef.current.push(t);
     }
   }, [open, step.id, hostSatCount, transitionTo]);
 
-  // Task 04 completion: user opened Gravity Compass (click or Space / G) -> graduate seamlessly!
+  // Task 04 completion: user opened Gravity Compass (click or Space / G) -> graduate to remote deep-space view!
   useEffect(() => {
     if (!open || step.id !== 'open-compass' || completingRef.current) return;
     if (activeSurface === 'compass') {
       completingRef.current = true;
       fuiAudio.playLock();
-      markDoneAndClose('已完成新手实战 · 随时可在右下角「宇宙指南」回顾', false);
+      markDoneAndClose('已完成新手实战 · 可点选远方星标起航', false, true);
     }
   }, [open, step.id, activeSurface, markDoneAndClose]);
 
@@ -618,23 +667,36 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
           }
         }
 
-        // Sub-state B: potential nebulae exist around planet -> lock onto the cleanest visible nebula label
+        // Sub-state B: potential nebulae exist around planet -> lock onto a clearly visible nebula AWAY from planet occlusion
+        const pid = hostPlanetIdRef.current;
+        const planetLabel = pid
+          ? labelsRef.current.find((l) => l.type === 'planet' && l.id === pid)
+          : undefined;
+        const px = planetLabel?.x ?? vw * 0.45;
+        const py = planetLabel?.y ?? vh * 0.5;
+
         const potCandidates = labelsRef.current.filter(
           (l) =>
             l.type === 'potential' &&
             l.x > 80 &&
-            l.x < vw - 100 &&
+            l.x < vw - 110 &&
             l.y > 80 &&
             l.y < vh - 100
         );
         let picked = lockedPotentialIdRef.current
           ? potCandidates.find((l) => l.id === lockedPotentialIdRef.current)
           : undefined;
+
+        // If locked nebula drifted behind the host planet, switch to a clearer one
+        if (picked && Math.hypot(picked.x - px, picked.y - py) < 88 && potCandidates.length > 1) {
+          picked = undefined;
+        }
+
         if (!picked && potCandidates.length > 0) {
           picked = [...potCandidates].sort((a, b) => {
-            const da = Math.hypot(a.x - vw * 0.5, a.y - vh * 0.46);
-            const db = Math.hypot(b.x - vw * 0.5, b.y - vh * 0.46);
-            return da - db;
+            const clearA = Math.hypot(a.x - px, a.y - py) + a.opacity * 80;
+            const clearB = Math.hypot(b.x - px, b.y - py) + b.opacity * 80;
+            return clearB - clearA;
           })[0];
           lockedPotentialIdRef.current = picked.id;
         }
@@ -896,7 +958,7 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
     if (step.id === 'create-satellite') {
       return {
         title: '新建一颗待办卫星',
-        line: `点击虚线「+」，在「${planetName}」外轨新增一颗待办卫星。`,
+        line: '点击虚线「+」，在三种卫星类型中选择一种。按 Tab 可查看行星的所有卫星。',
       };
     }
     return {
@@ -1189,14 +1251,14 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
           <div
             style={{
               opacity: showDecoded ? 1 : 0,
-              transform: showDecoded ? 'translateY(0)' : 'translateY(5px)',
-              transition: 'opacity 260ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1)',
+              transform: showDecoded ? 'translateY(0)' : 'translateY(6px)',
+              transition: 'opacity 380ms ease, transform 420ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
             {isIntro ? (
               <div
                 style={{
-                  minHeight: 148,
+                  minHeight: 162,
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -1205,41 +1267,52 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
                 }}
               >
                 {isIntroHeadlineOnly ? (
-                  /* Stage 1: Sole centered hero headline until user taps/clicks screen */
-                  <div style={{ textAlign: 'center' }}>
-                    {heroHeadlineVisible && (
-                      <div
-                        key={`hero-glitch-${stepIndex}`}
-                        className="font-song-title fui-glitch-text"
-                        style={{
-                          fontSize: 'clamp(30px, 3.8vw, 42px)',
-                          fontWeight: 500,
-                          color: '#F8FBFF',
-                          letterSpacing: '0.14em',
-                          lineHeight: 1.4,
-                        }}
-                      >
-                        {heroGlitchText || HERO_CHINESE_TITLE}
-                      </div>
-                    )}
-                    {heroHeadlineVisible && (
-                      <div
-                        className="font-mono-tech"
-                        style={{
-                          marginTop: 26,
-                          fontSize: 12,
-                          color: 'rgba(186, 212, 248, 0.56)',
-                          letterSpacing: '0.2em',
-                        }}
-                      >
-                        轻触屏幕继续
-                      </div>
-                    )}
+                  /* Stage 1: Fixed-position headline + pre-reserved breathing prompt slot so headline never jumps */
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ minHeight: 56, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {heroHeadlineVisible && (
+                        <div
+                          key={`hero-glitch-${stepIndex}`}
+                          className="font-song-title fui-glitch-text"
+                          style={{
+                            fontSize: 'clamp(30px, 3.8vw, 42px)',
+                            fontWeight: 500,
+                            color: '#F8FBFF',
+                            letterSpacing: '0.14em',
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {heroGlitchText || HERO_CHINESE_TITLE}
+                        </div>
+                      )}
+                    </div>
+                    <div
+                      className={`font-mono-tech ${tapPromptVisible ? 'fui-breath-prompt' : ''}`}
+                      style={{
+                        marginTop: 24,
+                        height: 20,
+                        fontSize: 12,
+                        color: 'rgba(186, 212, 248, 0.85)',
+                        letterSpacing: '0.2em',
+                        opacity: tapPromptVisible ? undefined : 0,
+                        transition: 'opacity 400ms ease',
+                      }}
+                    >
+                      轻触屏幕继续
+                    </div>
                   </div>
                 ) : (
-                  /* Stage 2: Hero headline gone; single concept centered on the entire stage */
+                  /* Stage 2: Left term starts centered, then glides smoothly left as hairline + line-by-line description expand */
                   PROLOGUE_ITEMS[prologueItemIdx] && (() => {
                     const activeItem = PROLOGUE_ITEMS[prologueItemIdx];
+                    const [line1Raw = '', line2Raw = ''] = activeItem.desc.split('\n');
                     return (
                       <div
                         key={`prologue-concept-${prologueItemIdx}`}
@@ -1247,11 +1320,10 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: 28,
                           maxWidth: '100%',
                         }}
                       >
-                        {/* Left: Term + Subtitle directly underneath (appears first with glitch decode) */}
+                        {/* Left: Term + Subtitle directly underneath */}
                         <div
                           className="fui-glitch-text"
                           style={{
@@ -1298,41 +1370,67 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
                           </span>
                         </div>
 
-                        {/* Subtle vertical hairline (fades in with description) */}
+                        {/* Expanding wrapper: starts at width 0 so left term is dead-center, then glides left smoothly */}
                         <div
                           style={{
-                            width: 1,
-                            height: 44,
-                            background: 'linear-gradient(to bottom, transparent, rgba(206, 228, 255, 0.28), transparent)',
-                            flexShrink: 0,
-                            opacity: prologueDescVisible ? 1 : 0,
-                            transform: prologueDescVisible ? 'scaleY(1)' : 'scaleY(0.2)',
-                            transition: 'opacity 320ms ease, transform 360ms cubic-bezier(0.16, 1, 0.3, 1)',
-                          }}
-                        />
-
-                        {/* Right: Clean description (appears after left term with its own glitch decode) */}
-                        <div
-                          style={{
-                            fontSize: 15.5,
-                            lineHeight: 1.7,
-                            color: 'rgba(232, 242, 255, 0.9)',
-                            letterSpacing: '0.03em',
-                            textAlign: 'left',
-                            width: 'min(380px, 52vw)',
-                            minHeight: 52,
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
+                            overflow: 'hidden',
+                            width: prologueLine1Visible ? 'min(420px, 55vw)' : 0,
+                            marginLeft: prologueLine1Visible ? 26 : 0,
+                            opacity: prologueLine1Visible ? 1 : 0,
+                            transition:
+                              'width 820ms cubic-bezier(0.16, 1, 0.3, 1), margin-left 820ms cubic-bezier(0.16, 1, 0.3, 1), opacity 520ms ease',
                           }}
                         >
-                          {prologueDescVisible && (
-                            <span
-                              key={`prologue-desc-${prologueItemIdx}`}
-                              className="fui-glitch-text"
-                            >
-                              {prologueGlitchDesc || activeItem.desc}
-                            </span>
-                          )}
+                          <div
+                            style={{
+                              width: 1,
+                              height: 48,
+                              marginRight: 26,
+                              background:
+                                'linear-gradient(to bottom, transparent, rgba(206, 228, 255, 0.3), transparent)',
+                              flexShrink: 0,
+                            }}
+                          />
+                          <div
+                            style={{
+                              fontSize: 15,
+                              lineHeight: 1.75,
+                              color: 'rgba(232, 242, 255, 0.92)',
+                              letterSpacing: '0.03em',
+                              textAlign: 'left',
+                              minWidth: 270,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 2,
+                            }}
+                          >
+                            <div style={{ minHeight: 26 }}>
+                              {prologueLine1Visible && (
+                                <span
+                                  key={`prologue-l1-${prologueItemIdx}`}
+                                  className="fui-glitch-text"
+                                  style={{ animationDuration: '1150ms' }}
+                                >
+                                  {prologueLine1 || line1Raw}
+                                </span>
+                              )}
+                            </div>
+                            {line2Raw && (
+                              <div style={{ minHeight: 26 }}>
+                                {prologueLine2Visible && (
+                                  <span
+                                    key={`prologue-l2-${prologueItemIdx}`}
+                                    className="fui-glitch-text"
+                                    style={{ animationDuration: '1150ms' }}
+                                  >
+                                    {prologueLine2 || line2Raw}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -1468,7 +1566,9 @@ export const OnboardingCallout: React.FC<OnboardingCalloutProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    stepIndex < MISSION_STEPS.length - 1 ? transitionTo(stepIndex + 1) : transitionTo('close')
+                    stepIndex < MISSION_STEPS.length - 1
+                      ? transitionTo(stepIndex + 1)
+                      : transitionTo('close', false, true)
                   }
                   style={{
                     background: 'none',

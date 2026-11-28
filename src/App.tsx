@@ -15,6 +15,7 @@ import { HudOverlay } from './ui/HudOverlay';
 import { ObservationMoment } from './ui/ObservationMoment';
 import { ObservatoryFragment } from './ui/ObservatoryFragment';
 import { ONBOARDING_STORAGE_KEY, OnboardingCallout } from './ui/OnboardingCallout';
+import { RemoteWaypointsOverlay } from './ui/RemoteWaypointsOverlay';
 import { SatelliteActionBar } from './ui/SatelliteActionBar';
 import { SearchModal } from './ui/SearchModal';
 import { SpatialLabels } from './ui/SpatialLabels';
@@ -32,6 +33,7 @@ export const App: React.FC = () => {
       return true;
     }
   });
+  const [remoteWaypointsOpen, setRemoteWaypointsOpen] = useState(false);
 
   const hydrateFromDB = useUniverseStore((s) => s.hydrateFromDB);
   const checkPeriodicActivations = useUniverseStore((s) => s.checkPeriodicActivations);
@@ -210,6 +212,8 @@ export const App: React.FC = () => {
           onResetOverview={() => engineRef.current?.resetOverview()}
           onReplayTutorial={() => {
             closeSurface();
+            setRemoteWaypointsOpen(false);
+            engineRef.current?.focusHostPlanetIdle();
             setTutorialOpen(true);
           }}
         />
@@ -240,7 +244,16 @@ export const App: React.FC = () => {
         onShowDistantUniverse={() => engineRef.current?.showDistantUniverseView()}
         onFocusPlanetIdle={() => engineRef.current?.focusHostPlanetIdle()}
         onReturnIdle={() => engineRef.current?.setIdlePlanetView()}
+        onGraduated={() => {
+          engineRef.current?.showDistantUniverseView();
+          setRemoteWaypointsOpen(true);
+        }}
         onClose={() => setTutorialOpen(false)}
+      />
+      <RemoteWaypointsOverlay
+        open={remoteWaypointsOpen && !tutorialOpen}
+        labels={labels}
+        onClose={() => setRemoteWaypointsOpen(false)}
       />
       <ContextIndexFragment />
       <TaskEditorFragment />
