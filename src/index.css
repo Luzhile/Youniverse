@@ -1,0 +1,1011 @@
+:root {
+  --bg-void: #030405;
+  --surface-glass: rgba(16, 21, 28, 0.29);
+  --surface-glass-strong: rgba(16, 21, 28, 0.45);
+  --border-subtle: rgba(225, 232, 239, 0.12);
+  --border-active: rgba(225, 232, 239, 0.28);
+  --text-primary: #e1e8ef;
+  --text-secondary: rgba(225, 232, 239, 0.64);
+  --text-muted: #798594;
+  --accent-sage: #b8d8c3;
+  --accent-sky: #9bb9eb;
+  --accent-lavender: #c8b0e5;
+  --accent-sand: #dec49c;
+
+  /* FU-Liquiglass Dark-Void Token System (Apple Hairline Glass Spec) */
+  --lg-tint-air: rgb(255 255 255 / 0.044);
+  --lg-tint: rgb(255 255 255 / 0.068);
+  --lg-tint-dense: rgb(16 21 28 / 0.416);
+  --lg-border: rgb(255 255 255 / 0.085);
+  --lg-highlight-top: rgb(255 255 255 / 0.32);
+  --lg-highlight-bot: rgb(185 212 248 / 0.12);
+  --lg-shadow: 0 22px 58px rgb(0 0 0 / 0.48);
+  --lg-blur-air: 18px;
+  --lg-blur: 28px;
+  --lg-blur-dense: 36px;
+  --lg-saturation: 155%;
+  --lg-radius: 26px;
+
+  /* Liquid-Flow Bezier Motion Language (Soft Apple-like Viscosity) */
+  --ease-liquid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-liquid-spring: cubic-bezier(0.26, 1.16, 0.46, 1);
+  --ease-liquid-morph: cubic-bezier(0.18, 1, 0.32, 1);
+  --ease-liquid-press: cubic-bezier(0.22, 0.88, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+button:focus {
+  outline: none;
+}
+
+button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px rgba(155, 185, 235, 0.45);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.font-serif-title {
+  font-family: 'Instrument Serif', Georgia, serif;
+  letter-spacing: 0.04em;
+}
+
+.font-song-title {
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Shared Liquid-Glass Surface Primitive (Apple Hairline Specular Architecture) */
+.liquid-glass,
+.glass-panel {
+  position: relative;
+  isolation: isolate;
+  background: rgba(16, 21, 28, 0.688);
+  border: 0.5px solid var(--lg-border);
+  box-shadow:
+    var(--lg-shadow),
+    0 0 0 0.5px rgb(255 255 255 / 0.05),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.18),
+    inset 0 -0.5px 0 rgb(255 255 255 / 0.04);
+  transition:
+    transform 520ms var(--ease-liquid-spring),
+    background-color 380ms var(--ease-liquid),
+    border-color 380ms var(--ease-liquid),
+    box-shadow 440ms var(--ease-liquid),
+    opacity 380ms var(--ease-liquid);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass,
+  .glass-panel {
+    background: var(--lg-tint);
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturation));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturation));
+  }
+
+  .liquid-glass-air {
+    background: var(--lg-tint-air);
+    -webkit-backdrop-filter: blur(var(--lg-blur-air)) saturate(140%);
+    backdrop-filter: blur(var(--lg-blur-air)) saturate(140%);
+  }
+
+  .liquid-glass-dense {
+    background: var(--lg-tint-dense);
+    -webkit-backdrop-filter: blur(var(--lg-blur-dense)) saturate(165%);
+    backdrop-filter: blur(var(--lg-blur-dense)) saturate(165%);
+  }
+}
+
+/* Directional upper-left specular liquid hairline highlight (Apple-style subpixel rim) */
+.liquid-glass::before,
+.glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.75px;
+  background:
+    linear-gradient(135deg, var(--lg-highlight-top), transparent 34%),
+    radial-gradient(circle at 86% 108%, var(--lg-highlight-bot), transparent 44%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Soft internal liquid refraction sheen */
+.liquid-glass::after,
+.glass-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.112) 0%,
+    transparent 44%,
+    rgb(155 185 235 / 0.044) 100%
+  );
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass,
+  .glass-panel,
+  .ghost-btn,
+  .subtle-btn,
+  .liquid-btn,
+  .liquid-enter,
+  .liquid-enter-centered,
+  .liquid-enter-right,
+  .liquid-enter-down,
+  .liquid-backdrop,
+  .liquid-droplet-jelly,
+  .liquid-slide-from-right,
+  .liquid-slide-from-left {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Liquid Q-Elastic Droplet Jelly Wobble & Directional Horizontal Slide (High-Viscosity Liquid) */
+@keyframes liquidJellySquish {
+  0% {
+    transform: scaleX(1) scaleY(1);
+  }
+  34% {
+    transform: scaleX(1.045) scaleY(0.94);
+  }
+  68% {
+    transform: scaleX(0.986) scaleY(1.016);
+  }
+  88% {
+    transform: scaleX(1.004) scaleY(0.996);
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes liquidSlideFromRight {
+  0% {
+    opacity: 0;
+    transform: translateX(18px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes liquidSlideFromLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.liquid-droplet-jelly {
+  animation: liquidJellySquish 780ms cubic-bezier(0.24, 1.08, 0.42, 1) both;
+  will-change: transform;
+}
+
+.liquid-slide-from-right {
+  animation: liquidSlideFromRight 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.liquid-slide-from-left {
+  animation: liquidSlideFromLeft 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Liquid-Flow Entrances (Silky Bezier Unfold & Surface-Tension Settle) */
+@keyframes liquidUnfold {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.955);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes liquidUnfoldCentered {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(14px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes liquidSlideRight {
+  0% {
+    opacity: 0;
+    transform: translateX(26px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes liquidDropDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes liquidFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.liquid-enter {
+  animation: liquidUnfold 520ms var(--ease-liquid-morph) both;
+}
+
+.liquid-enter-centered {
+  animation: liquidUnfoldCentered 500ms var(--ease-liquid-spring) both;
+}
+
+.liquid-enter-right {
+  animation: liquidSlideRight 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.liquid-enter-down {
+  transform-origin: top center;
+  animation: liquidDropDown 420ms var(--ease-liquid-spring) both;
+}
+
+.liquid-backdrop {
+  animation: liquidFadeIn 340ms var(--ease-liquid) both;
+}
+
+/* Matching Silky Bezier Exit Transitions (Zero Abrupt Unmounts) */
+@keyframes liquidFoldOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.955);
+  }
+}
+
+@keyframes liquidFoldOutCentered {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(12px) scale(0.94);
+  }
+}
+
+@keyframes liquidSlideOutRight {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(36px) scale(0.985);
+  }
+}
+
+@keyframes liquidRetractUp {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+}
+
+@keyframes liquidFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes stationApertureOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.035);
+    filter: blur(5px);
+  }
+}
+
+.liquid-exit {
+  animation: liquidFoldOut 300ms cubic-bezier(0.32, 0, 0.2, 1) both;
+  pointer-events: none !important;
+}
+
+.liquid-exit-centered {
+  animation: liquidFoldOutCentered 280ms cubic-bezier(0.32, 0, 0.2, 1) both;
+  pointer-events: none !important;
+}
+
+.liquid-exit-right {
+  animation: liquidSlideOutRight 340ms cubic-bezier(0.32, 0, 0.15, 1) both;
+  pointer-events: none !important;
+}
+
+.liquid-exit-down {
+  transform-origin: top center;
+  animation: liquidRetractUp 240ms cubic-bezier(0.32, 0, 0.2, 1) both;
+  pointer-events: none !important;
+}
+
+.liquid-backdrop-exit {
+  animation: liquidFadeOut 300ms cubic-bezier(0.32, 0, 0.2, 1) both;
+  pointer-events: none !important;
+}
+
+.station-aperture-exit {
+  animation: stationApertureOut 340ms cubic-bezier(0.32, 0, 0.2, 1) both;
+  pointer-events: none !important;
+}
+
+/* Liquid-Flow Tactile Button Primitive */
+.liquid-btn {
+  transition:
+    transform 420ms var(--ease-liquid-spring),
+    background-color 340ms var(--ease-liquid),
+    border-color 340ms var(--ease-liquid),
+    box-shadow 400ms var(--ease-liquid),
+    color 260ms var(--ease-liquid);
+  will-change: transform;
+}
+
+.liquid-btn:hover {
+  transform: translateY(-1.5px) scale(1.03);
+  box-shadow:
+    0 14px 36px rgb(0 0 0 / 0.42),
+    inset 0 1px 0 rgb(255 255 255 / 0.36);
+}
+
+.liquid-btn:active {
+  transform: translateY(0.5px) scale(0.955);
+  transition-duration: 130ms;
+  transition-timing-function: var(--ease-liquid-press);
+}
+
+/* Interactive Liquid Card Row (hover sheen glide + tactile press + active glow) */
+.liquid-row {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.042);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.1);
+  transition:
+    transform 460ms var(--ease-liquid-spring),
+    background-color 360ms var(--ease-liquid),
+    border-color 360ms var(--ease-liquid),
+    box-shadow 420ms var(--ease-liquid);
+}
+
+.liquid-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.08) 48%,
+    transparent 76%
+  );
+  transform: translateX(-110%);
+  transition: transform 680ms var(--ease-liquid-morph);
+  pointer-events: none;
+}
+
+.liquid-row:hover {
+  background: rgba(255, 255, 255, 0.078);
+  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1.5px) scale(1.01);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.28),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
+}
+
+.liquid-row:hover::after {
+  transform: translateX(110%);
+}
+
+.liquid-row:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-liquid-press);
+}
+
+.liquid-row.is-active {
+  background: rgba(255, 255, 255, 0.095);
+  border-color: rgba(184, 216, 195, 0.28);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.24),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 18px rgba(184, 216, 195, 0.05);
+}
+
+/* Interactive Toggle Pill inside Cards (e.g. 投影关注 <-> 已加入关注) */
+.liquid-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  background: rgba(155, 185, 235, 0.1);
+  border: 0.5px solid rgba(155, 185, 235, 0.26);
+  color: #b4cdf6;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
+  transition:
+    transform 420ms var(--ease-liquid-spring),
+    background-color 340ms var(--ease-liquid),
+    border-color 340ms var(--ease-liquid),
+    color 280ms var(--ease-liquid),
+    box-shadow 380ms var(--ease-liquid);
+}
+
+.liquid-chip:hover {
+  background: rgba(155, 185, 235, 0.18);
+  border-color: rgba(155, 185, 235, 0.44);
+  transform: scale(1.045);
+  box-shadow:
+    0 4px 14px rgba(155, 185, 235, 0.18),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
+}
+
+.liquid-chip:active {
+  transform: scale(0.93);
+  transition-duration: 110ms;
+  transition-timing-function: var(--ease-liquid-press);
+}
+
+.liquid-chip.is-active {
+  background: rgba(184, 216, 195, 0.15);
+  border-color: rgba(184, 216, 195, 0.38);
+  color: #c7e6d1;
+  box-shadow:
+    0 4px 16px rgba(184, 216, 195, 0.14),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+}
+
+@media (forced-colors: active) {
+  .liquid-glass,
+  .glass-panel {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+/* Whisper-quiet ghost icon/text button with liquid surface tension */
+.ghost-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    transform 380ms var(--ease-liquid-spring),
+    color 260ms var(--ease-liquid),
+    background-color 320ms var(--ease-liquid),
+    border-color 320ms var(--ease-liquid),
+    box-shadow 360ms var(--ease-liquid);
+}
+
+.ghost-btn:hover {
+  color: var(--text-primary);
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.14);
+  transform: translateY(-1px) scale(1.025);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+.ghost-btn:active {
+  transform: translateY(0.5px) scale(0.96);
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-liquid-press);
+}
+
+.ghost-btn.active {
+  color: var(--text-primary);
+  background: rgb(155 185 235 / 0.16);
+  border-color: rgb(155 185 235 / 0.3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24);
+}
+
+.subtle-btn {
+  background: rgb(255 255 255 / 0.05);
+  border: 0.5px solid rgb(255 255 255 / 0.09);
+  color: var(--text-primary);
+  border-radius: 10px;
+  padding: 6px 11px;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    transform 440ms var(--ease-liquid-spring),
+    background-color 320ms var(--ease-liquid),
+    border-color 320ms var(--ease-liquid),
+    color 280ms var(--ease-liquid),
+    box-shadow 380ms var(--ease-liquid);
+}
+
+.subtle-btn:hover {
+  background: rgb(255 255 255 / 0.095);
+  border-color: rgb(255 255 255 / 0.2);
+  transform: translateY(-0.8px) scale(1.014);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 0.26),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.18);
+}
+
+.subtle-btn:active {
+  transform: translateY(0.5px) scale(0.962);
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-liquid-press);
+}
+
+.subtle-btn.active {
+  background: rgb(155 185 235 / 0.17);
+  border-color: rgb(155 185 235 / 0.42);
+  color: #f3f7ff;
+  box-shadow:
+    0 6px 20px rgb(155 185 235 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+.subtle-input {
+  background: rgba(5, 7, 10, 0.68);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: 7px;
+  padding: 6px 9px;
+  font-size: 13.5px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.18s ease;
+}
+
+.subtle-input:focus {
+  border-color: rgba(155, 185, 235, 0.42);
+}
+
+.subtle-input::placeholder {
+  color: var(--text-muted);
+}
+
+input[type='range'].star-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.5px;
+  background: rgba(225, 230, 239, 0.16);
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type='range'].star-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  border: 1.5px solid var(--bg-void);
+  cursor: pointer;
+}
+
+::-webkit-scrollbar {
+  width: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(225, 230, 239, 0.14);
+  border-radius: 999px;
+}
+
+/* Space Station Observatory Console Power-Up & Unfold Animation */
+@keyframes stationApertureIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.965);
+    filter: brightness(1.28) blur(5px);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.05) blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) blur(0px);
+  }
+}
+
+@keyframes stationConsoleScan {
+  0% {
+    opacity: 0.75;
+    transform: translateY(-100%);
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes stationFrameUnfold {
+  0% {
+    opacity: 0;
+    transform: scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes stationConsoleTopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stationConsoleBottomIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(22px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes stationFrameBreath {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 96px rgba(132, 176, 242, 0.16),
+      inset 0 0 28px rgba(162, 198, 252, 0.14),
+      inset 0 0 0 1px rgba(165, 196, 244, 0.34);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 130px rgba(145, 188, 250, 0.24),
+      inset 0 0 38px rgba(176, 210, 255, 0.22),
+      inset 0 0 0 1px rgba(188, 216, 255, 0.52);
+  }
+}
+
+.station-aperture-enter {
+  animation: stationApertureIn 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.station-console-scan {
+  animation: stationConsoleScan 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.station-viewport-frame {
+  animation:
+    stationFrameUnfold 620ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both,
+    stationFrameBreath 5.6s ease-in-out 720ms infinite;
+}
+
+.station-console-top {
+  animation: stationConsoleTopIn 560ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+}
+
+.station-console-bottom {
+  animation: stationConsoleBottomIn 620ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+}
+
+/* ============================================================================
+   FUI Callout Onboarding — Calm Futurism (2001: A Space Odyssey Aesthetic)
+   ============================================================================ */
+@keyframes fuiLockPulse {
+  0% {
+    opacity: 0.75;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes fuiScanlineSweep {
+  0% {
+    top: -16%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.6;
+  }
+  100% {
+    top: 112%;
+    opacity: 0;
+  }
+}
+
+.fui-lock-pulse {
+  animation: fuiLockPulse 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fui-callout-panel {
+  overflow: hidden;
+  background: linear-gradient(155deg, rgba(16, 26, 42, 0.78) 0%, rgba(9, 15, 26, 0.86) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  clip-path: polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px
+  );
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, 0.46),
+    inset 0 0 0 1px rgba(204, 228, 255, 0.26),
+    inset 0 1px 0 rgba(238, 246, 255, 0.38);
+  transform-origin: top center;
+  opacity: 0;
+  transform: scaleY(0.16) translateY(-6px);
+  transition:
+    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fui-callout-panel.is-open {
+  opacity: 1;
+  transform: scaleY(1) translateY(0);
+}
+
+.fui-callout-panel.is-closing {
+  opacity: 0;
+  transform: scaleY(0.25) translateY(-4px);
+  transition:
+    opacity 180ms ease,
+    transform 190ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes fuiHeroHorizon {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scaleX(0);
+  }
+  48% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scaleX(1.06);
+  }
+}
+
+@keyframes fuiGlitchMaterialize {
+  0% {
+    opacity: 0;
+    transform: translateX(-4px) skewX(-6deg);
+    text-shadow: -4px 0 rgba(130, 204, 255, 0.82), 4px 0 rgba(226, 240, 255, 0.72);
+    filter: blur(2.5px);
+  }
+  14% {
+    opacity: 0.92;
+    transform: translateX(3px) skewX(4deg);
+    text-shadow: 3px 0 rgba(145, 212, 255, 0.78), -3px 0 rgba(216, 236, 255, 0.65);
+    filter: blur(0.6px);
+  }
+  26% {
+    opacity: 0.28;
+    transform: translateX(-2px) skewX(-2deg);
+    text-shadow: -2.5px 0 rgba(125, 198, 255, 0.7), 2.5px 0 rgba(235, 245, 255, 0.6);
+    filter: blur(1.4px);
+  }
+  42% {
+    opacity: 0.98;
+    transform: translateX(1.5px) skewX(1.5deg);
+    text-shadow: 2px 0 rgba(150, 212, 255, 0.62), -1.5px 0 rgba(235, 245, 255, 0.52);
+    filter: blur(0px);
+  }
+  58% {
+    opacity: 0.56;
+    transform: translateX(-1px) skewX(0deg);
+    text-shadow: -1.5px 0 rgba(160, 215, 255, 0.52), 1.5px 0 rgba(235, 245, 255, 0.42);
+  }
+  74% {
+    opacity: 1;
+    transform: translateX(0.5px);
+    text-shadow: 1px 0 rgba(176, 218, 255, 0.42), 0 0 28px rgba(186, 218, 255, 0.36);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(0deg);
+    text-shadow: 0 0 34px rgba(186, 218, 255, 0.42);
+    filter: blur(0px);
+  }
+}
+
+.fui-glitch-text {
+  animation: fuiGlitchMaterialize 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fui-hero-horizon {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(820px, 92vw);
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(196, 224, 255, 0.85) 20%,
+    rgba(240, 248, 255, 1) 50%,
+    rgba(196, 224, 255, 0.85) 80%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px rgba(186, 220, 255, 0.72);
+  animation: fuiHeroHorizon 1180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fui-callout-hero {
+  transform-origin: center center;
+  opacity: 0;
+  transform: translate(-50%, -50%) scaleY(0.05) scaleX(0.93);
+  filter: blur(7px);
+  transition:
+    opacity 1080ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 980ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fui-callout-hero.is-open {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleY(1) scaleX(1);
+  filter: blur(0px);
+}
+
+.fui-callout-hero.is-closing {
+  opacity: 0;
+  transform: translate(-50%, -50%) scaleY(0.18) scaleX(0.97);
+  filter: blur(4px);
+  transition:
+    opacity 320ms ease,
+    transform 340ms cubic-bezier(0.4, 0, 1, 1),
+    filter 260ms ease;
+}
+
+/* Crisp chamfered corner highlight accents */
+.fui-callout-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(214, 234, 255, 0.65) 0 10px, transparent 10.5px),
+    linear-gradient(315deg, rgba(186, 214, 255, 0.45) 0 10px, transparent 10.5px);
+}
+
+.fui-panel-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22px;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(196, 224, 255, 0.22) 50%,
+    rgba(226, 242, 255, 0.48) 54%,
+    transparent 100%
+  );
+  animation: fuiScanlineSweep 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fui-next-btn {
+  background: rgba(186, 214, 255, 0.12);
+  border: 0.5px solid rgba(206, 228, 255, 0.38);
+  color: #EAF3FF;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  padding: 5px 12px;
+  cursor: pointer;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.fui-next-btn:hover {
+  background: rgba(196, 224, 255, 0.22);
+  border-color: rgba(226, 240, 255, 0.68);
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Youniverse</title>
+  <g transform="rotate(-31 128 128)">
+    <path d="M184.43 70.71 A84 84 0 1 0 184.43 185.29 M164.85 91.23 A48 48 0 1 0 164.85 164.77" fill="none" stroke="#e1e6ef" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="209" cy="128" r="12" fill="#e1e6ef"/>
+  </g>
+</svg>
